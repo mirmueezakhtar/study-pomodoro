@@ -79,6 +79,7 @@ test("skip, reset and settings changes", () => {
   assert.equal(t.phase, "focus");
   const longer = c.clampSettings({ focus: 50 });
   assert.equal(c.applySettings(t, longer).remaining, 50 * MIN);
+  assert.equal(c.applySettings(t, longer).planned, 50);
   const running = c.start(t, T0);
   assert.equal(c.applySettings(running, longer), running, "running timer is left alone");
   assert.equal(c.reset(c.pause(running, T0 + MIN), S).remaining, 25 * MIN);
@@ -158,4 +159,14 @@ test("subject colours are stable", () => {
   assert.equal(c.subjectColor("A", ["A", "B"]), c.subjectColor("A", ["A"]));
   assert.notEqual(c.subjectColor("A", ["A", "B"]), c.subjectColor("B", ["A", "B"]));
   assert.equal(c.subjectColor("Zed", []), c.subjectColor("Zed", []));
+});
+
+test("focused minutes and explicit session minutes", () => {
+  let t = c.start(c.newTimer(S), T0);
+  assert.equal(c.focusedMinutes(t, S, T0 + 10 * MIN), 10);
+  t = c.pause(t, T0 + 10 * MIN);
+  assert.equal(c.focusedMinutes(t, S, T0 + 50 * MIN), 10, "pause time isn't counted");
+  const s = c.makeSession({ subject: " ", start: T0, end: T0 + 50 * MIN, planned: 25, completed: false, minutes: 10 });
+  assert.equal(s.minutes, 10);
+  assert.equal(s.subject, "General");
 });

@@ -47,6 +47,7 @@ export function newTimer(settings) {
     endsAt: null,                              // ms timestamp while running
     remaining: phaseLength("focus", settings), // ms while paused
     startedAt: null,                           // when this focus block began
+    planned: settings.focus,                   // minutes this block was set to
     focusDone: 0,                              // completed focus blocks in this cycle
   };
 }
@@ -85,6 +86,7 @@ function enter(timer, phase, focusDone, settings, now, autoStart) {
     endsAt: null,
     remaining: phaseLength(phase, settings),
     startedAt: null,
+    planned: settings[phase],
   };
   return autoStart ? start(t, now) : t;
 }
@@ -119,7 +121,13 @@ export function reset(timer, settings) {
 // Used when settings change while idle: keep the phase, take the new length.
 export function applySettings(timer, settings) {
   if (timer.running || timer.startedAt !== null) return timer;
-  return { ...timer, remaining: phaseLength(timer.phase, settings) };
+  return { ...timer, remaining: phaseLength(timer.phase, settings), planned: settings[timer.phase] };
+}
+
+// Minutes of focus done so far in the current block.
+export function focusedMinutes(timer, settings, now) {
+  if (timer.phase !== "focus") return 0;
+  return (phaseLength("focus", settings) - remaining(timer, now)) / MIN;
 }
 
 export function formatClock(ms) {
@@ -131,13 +139,15 @@ export function formatClock(ms) {
 
 // ---- sessions -------------------------------------------------------------
 
-export function makeSession({ subject, start, end, planned, completed }) {
+// minutes is time actually spent focusing (pauses left out); if not given it
+// is worked out from start and end.
+export function makeSession({ subject, start, end, planned, completed, minutes }) {
   return {
     id: `${start.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
     subject: (subject || "General").trim() || "General",
     start,
     end,
-    minutes: Math.round(((end - start) / MIN) * 10) / 10,
+    minutes: Math.round(((minutes ?? (end - start) / MIN)) * 10) / 10,
     planned,
     completed: Boolean(completed),
   };
