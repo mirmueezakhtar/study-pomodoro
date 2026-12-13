@@ -1,0 +1,13 @@
+{
+  "name": "Study Pomodoro",
+  "short_name": "Pomodoro",
+  "description": "Offline Pomodoro timer for studying, with time tracked per subject.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ef",
+  "theme_color": "#c8453b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
