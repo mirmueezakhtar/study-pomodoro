@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Pomodoro</title>
+  <meta name="description" content="Offline Pomodoro timer for studying, with time tracked per subject and weekly charts.">
+  <meta name="theme-color" content="#c8453b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-phase="focus">
+  <header class="top">
+    <h1>Study Pomodoro</h1>
+    <div class="badges">
+      <span class="badge" id="todayBadge" title="Focus sessions finished today / daily goal">0 / 8 today</span>
+      <span class="badge" id="streakBadge" title="Days in a row with at least one finished focus session">0 day streak</span>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="timer card" aria-label="Timer">
+      <div class="phases" role="tablist" aria-label="Phase">
+        <button role="tab" data-phase="focus">Focus</button>
+        <button role="tab" data-phase="short">Short break</button>
+        <button role="tab" data-phase="long">Long break</button>
+      </div>
+
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 220 220" aria-hidden="true">
+          <circle class="ring-bg" cx="110" cy="110" r="100"></circle>
+          <circle class="ring-fg" id="ringFg" cx="110" cy="110" r="100"></circle>
+        </svg>
+        <div class="clock">
+          <div id="clock" class="time" role="timer" aria-live="off">25:00</div>
+          <div id="phaseLabel" class="phase-label">Focus</div>
+          <div id="dots" class="dots" aria-label="Focus sessions until the long break"></div>
+        </div>
+      </div>
+
+      <div class="subject-row">
+        <label for="subject">Subject</label>
+        <select id="subject"></select>
+        <button class="small" id="addSubject" title="Add a subject">+ Add</button>
+      </div>
+
+      <div class="controls">
+        <button id="resetBtn" class="ghost" title="Reset this block (R)">Reset</button>
+        <button id="startBtn" class="primary" title="Start or pause (Space)">Start</button>
+        <button id="skipBtn" class="ghost" title="Skip to the next phase (S)">Skip</button>
+      </div>
+      <p class="hint" id="hint">Space starts and pauses, S skips, R resets.</p>
+    </section>
+
+    <section class="card stats" aria-label="Weekly stats">
+      <div class="week-nav">
+        <button class="icon-btn" id="prevWeek" aria-label="Previous week">&lsaquo;</button>
+        <h2 id="weekTitle">This week</h2>
+        <button class="icon-btn" id="nextWeek" aria-label="Next week">&rsaquo;</button>
+      </div>
+      <canvas id="chart" height="220" aria-label="Minutes studied per day, stacked by subject" role="img"></canvas>
+      <div class="totals">
+        <div><span id="weekTotal">0h</span><small>studied</small></div>
+        <div><span id="weekSessions">0</span><small>sessions</small></div>
+        <div><span id="weekBest">-</span><small>best day</small></div>
+        <div><span id="bestStreak">0</span><small>longest streak</small></div>
+      </div>
+      <ul id="subjectList" class="subject-list"></ul>
+    </section>
+
+    <section class="card" aria-label="Today">
+      <h2>Today</h2>
+      <ul id="todayList" class="today-list"></ul>
+      <p id="todayEmpty" class="muted">No sessions yet today.</p>
+    </section>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog" id="settingsForm">
+      <h2>Settings</h2>
+      <fieldset>
+        <legend>Lengths (minutes)</legend>
+        <label>Focus <input type="number" name="focus" min="1" max="180" required></label>
+        <label>Short break <input type="number" name="short" min="1" max="60" required></label>
+        <label>Long break <input type="number" name="long" min="1" max="90" required></label>
+        <label>Long break after <input type="number" name="longEvery" min="1" max="12" required> focus sessions</label>
+      </fieldset>
+      <fieldset>
+        <legend>Behaviour</legend>
+        <label class="check"><input type="checkbox" name="autoBreaks"> Start breaks automatically</label>
+        <label class="check"><input type="checkbox" name="autoFocus"> Start focus automatically after a break</label>
+        <label>Daily goal <input type="number" name="dailyGoal" min="1" max="30" required> sessions</label>
+        <label>Don't log stopped sessions under <input type="number" name="minRecord" min="0" max="30" step="0.5"> min</label>
+      </fieldset>
+      <fieldset>
+        <legend>Alerts</legend>
+        <label class="check"><input type="checkbox" name="sound"> Sound</label>
+        <label>Volume <input type="range" name="volume" min="0" max="1" step="0.05"></label>
+        <button type="button" class="small" id="testSound">Play sound</button>
+        <label class="check"><input type="checkbox" name="notify"> Notifications</label>
+        <p class="muted" id="notifyState"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Data</legend>
+        <p class="muted">Everything stays in this browser. Back up before clearing browser data.</p>
+        <div class="data-btns">
+          <button type="button" class="small" id="exportCsv">Export CSV</button>
+          <button type="button" class="small" id="exportJson">Backup (JSON)</button>
+          <label class="small file-btn">Restore backup<input type="file" id="importJson" accept=".json,application/json" hidden></label>
+          <button type="button" class="small danger" id="clearAll">Delete all data</button>
+        </div>
+        <p class="muted" id="dataMsg" role="status"></p>
+      </fieldset>
+      <div class="dialog-actions">
+        <button value="cancel" class="ghost" formnovalidate>Cancel</button>
+        <button value="save" class="primary" id="saveSettings">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
